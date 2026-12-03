@@ -14,6 +14,15 @@ pub enum Waypoint {
     Violet,
 }
 
+impl Waypoint {
+    fn distance_to(self, destination: Self) -> usize {
+        match (destination as usize + 6 - self as usize) % 6 {
+            0 => 6,
+            d => d,
+        }
+    }
+}
+
 impl From<char> for Waypoint {
     fn from(value: char) -> Self {
         match value {
@@ -38,7 +47,7 @@ impl From<&str> for Program {
 }
 
 impl Program {
-    fn rearange_for_max_distance(&mut self) {
+    fn rearrange_for_max_distance(&mut self) {
         let waypoint_counts = self.0.iter().fold(
             HashMap::new(),
             |mut acc: HashMap<Waypoint, usize>, current| {
@@ -48,12 +57,12 @@ impl Program {
         );
 
         self.0 = [
+            Waypoint::Red,
             Waypoint::Violet,
             Waypoint::Blue,
             Waypoint::Green,
             Waypoint::Yellow,
             Waypoint::Orange,
-            Waypoint::Red,
         ]
         .into_iter()
         .flat_map(|waypoint| [waypoint].repeat(*waypoint_counts.get(&waypoint).unwrap_or(&0)))
@@ -61,24 +70,12 @@ impl Program {
     }
 
     fn get_distance_traveled(&self) -> usize {
-        let mut waypoints = [
-            Waypoint::Red,
-            Waypoint::Orange,
-            Waypoint::Yellow,
-            Waypoint::Green,
-            Waypoint::Blue,
-            Waypoint::Violet,
-        ]
-        .into_iter()
-        .cycle()
-        .enumerate();
-
-        self.0.iter().fold(0, |_, destination| {
-            waypoints
-                .find(|(_, waypoint)| waypoint == destination)
-                .unwrap()
-                .0
-        })
+        self.0
+            .iter()
+            .fold((Waypoint::Red, 0), |(current, distance), &destination| {
+                (destination, distance + current.distance_to(destination))
+            })
+            .1
     }
 }
 
@@ -89,7 +86,7 @@ impl DayImpl<Data> for Day<CURRENT_DAY> {
     }
 
     fn expected_results() -> (Answer, Answer) {
-        (Answer::Number(17), Answer::Number(103))
+        (Answer::Number(23), Answer::Number(103))
     }
 
     fn init(input: &str) -> (Self, Data) {
@@ -101,7 +98,7 @@ impl DayImpl<Data> for Day<CURRENT_DAY> {
     }
 
     fn two(&self, data: &mut Data) -> Answer {
-        data.rearange_for_max_distance();
+        data.rearrange_for_max_distance();
 
         Answer::Number(data.get_distance_traveled() as u64)
     }
