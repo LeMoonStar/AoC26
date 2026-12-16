@@ -1,60 +1,54 @@
+use std::collections::HashSet;
+
 use super::{Answer, Day, DayImpl};
 
 const CURRENT_DAY: u8 = 3;
 
-#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Tile {
-    #[default]
-    Ground,
-    Tree,
-}
-
 #[derive(Debug, Clone)]
-pub struct TreeMap(Vec<Vec<Tile>>);
+pub struct TreeMap {
+    trees: HashSet<(usize, usize)>,
+    dimensions: (usize, usize),
+}
 
 impl From<&str> for TreeMap {
     fn from(value: &str) -> Self {
-        Self(
-            value
-                .lines()
-                .map(|line| {
-                    line.chars()
-                        .map(move |c| match c {
-                            '#' => Tile::Tree,
-                            _ => Tile::Ground,
-                        })
-                        .collect()
+        let trees: HashSet<(usize, usize)> = value
+            .lines()
+            .enumerate()
+            .flat_map(|(y, line)| {
+                line.chars().enumerate().filter_map(move |(x, c)| match c {
+                    '#' => Some((x, y)),
+                    _ => None,
                 })
-                .collect(),
-        )
+            })
+            .collect();
+
+        let width = *trees.iter().map(|(x, _)| x).max().unwrap();
+        let height = *trees.iter().map(|(_, y)| y).max().unwrap();
+
+        Self {
+            trees,
+            dimensions: (height, width),
+        }
     }
 }
 
 impl TreeMap {
     /// Count the number of squares with the given position as top left corner
     fn count_squares_at(&self, x: usize, y: usize) -> usize {
-        if *self.0.get(y).unwrap().get(x).unwrap() != Tile::Tree {
+        if !self.trees.contains(&(x, y)) {
             return 0;
         }
 
-        // There's definetly a better place to put this but I am tired and just wanna finish todays tasks.
-        let height = self.0.len();
-        let width = self.0.get(0).unwrap().len();
-
-        let max_length = (height - y).min(width - x);
+        let max_length =
+            (self.dimensions.1.saturating_sub(y)).min(self.dimensions.0.saturating_sub(x));
 
         let mut count = 0;
 
-        for side_length in 1..max_length {
-            if *self.0.get(y).unwrap().get(x + side_length).unwrap() == Tile::Tree
-                && *self.0.get(y + side_length).unwrap().get(x).unwrap() == Tile::Tree
-                && *self
-                    .0
-                    .get(y + side_length)
-                    .unwrap()
-                    .get(x + side_length)
-                    .unwrap()
-                    == Tile::Tree
+        for side_length in 1..=max_length {
+            if self.trees.contains(&(x + side_length, y))
+                && self.trees.contains(&(x, y + side_length))
+                && self.trees.contains(&(x + side_length, y + side_length))
             {
                 count += 1;
             }
@@ -64,15 +58,10 @@ impl TreeMap {
     }
 
     fn count_squares(&self) -> usize {
-        let height = self.0.len();
-        let width = self.0.get(0).unwrap().len();
-
         let mut count = 0;
 
-        for y in 0..height {
-            for x in 0..width {
-                count += self.count_squares_at(x, y);
-            }
+        for tree in &self.trees {
+            count += self.count_squares_at(tree.0, tree.1);
         }
 
         count
