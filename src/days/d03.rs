@@ -66,6 +66,11 @@ impl TreeMap {
 
         count
     }
+
+    fn count_rotated_quares_top_of(&self, x: usize, y: usize) -> usize {
+        // IDEA: Check vector to every other tree.
+        // If the vector is x positive and y positive, take the vector, rotate by 90° and check if there is another tree at both trees + vector.
+    }
 }
 
 type Data = TreeMap;
